@@ -7,9 +7,8 @@
  */
 
 import { getConfig, isDebugMode } from "./config/index.js";
-import { createTransportProvider } from "./transports/index.js";
-import { startServer } from "./server.js";
 import { logger } from "./utils/logger.js";
+import { startSdkServer } from "./server.js";
 
 /**
  * Start the server
@@ -28,10 +27,10 @@ async function main() {
     const config = getConfig();
 
     // Create transport provider
-    const transportProvider = createTransportProvider(config.transport);
+    // const transportProvider = createTransportProvider(config.transport);
 
     // Start server
-    await startServer(transportProvider);
+    await startSdkServer(config.transport);
 
     logger.info("[Setup] Server started");
 
