@@ -4,71 +4,73 @@ import { BrowserService } from "../services/browserService.js";
 import { FetchOptions, FetchResult } from "../types/index.js";
 import { logger } from "../utils/logger.js";
 import { validateUrlsProtocol } from "../utils/urlValidator.js";
+import z from "zod";
 
 /**
  * Tool definition for fetch_urls
  */
+const fetchUrlsInputSchema = {
+  urls: z.array(z.string()).describe("Array of URLs to fetch"),
+  timeout: z
+    .number()
+    .optional()
+    .describe(
+      "Page loading timeout in milliseconds, default is 30000 (30 seconds)"
+    ),
+  waitUntil: z
+    .enum(["load", "domcontentloaded", "networkidle", "commit"])
+    .optional()
+    .describe(
+      "Specifies when navigation is considered complete, options: 'load', 'domcontentloaded', 'networkidle', 'commit', default is 'load'"
+    ),
+  extractContent: z
+    .boolean()
+    .optional()
+    .describe(
+      "Whether to intelligently extract the main content, default is true"
+    ),
+  maxLength: z
+    .number()
+    .optional()
+    .describe(
+      "Maximum length of returned content (in characters), default is no limit"
+    ),
+  returnHtml: z
+    .boolean()
+    .optional()
+    .describe(
+      "Whether to return HTML content instead of Markdown, default is false"
+    ),
+  waitForNavigation: z
+    .boolean()
+    .optional()
+    .describe(
+      "Whether to wait for additional navigation after initial page load (useful for sites with anti-bot verification), default is false"
+    ),
+  navigationTimeout: z
+    .number()
+    .optional()
+    .describe(
+      "Maximum time to wait for additional navigation in milliseconds, default is 10000 (10 seconds)"
+    ),
+  disableMedia: z
+    .boolean()
+    .optional()
+    .describe(
+      "Whether to disable media resources (images, stylesheets, fonts, media), default is true"
+    ),
+  debug: z
+    .boolean()
+    .optional()
+    .describe(
+      "Whether to enable debug mode (showing browser window), overrides the --debug command line flag if specified"
+    ),
+};
+
 export const fetchUrlsTool = {
   name: "fetch_urls",
   description: "Retrieve web page content from multiple specified URLs",
-  inputSchema: {
-    type: "object",
-    properties: {
-      urls: {
-        type: "array",
-        items: {
-          type: "string",
-        },
-        description: "Array of URLs to fetch",
-      },
-      timeout: {
-        type: "number",
-        description:
-          "Page loading timeout in milliseconds, default is 30000 (30 seconds)",
-      },
-      waitUntil: {
-        type: "string",
-        description:
-          "Specifies when navigation is considered complete, options: 'load', 'domcontentloaded', 'networkidle', 'commit', default is 'load'",
-      },
-      extractContent: {
-        type: "boolean",
-        description:
-          "Whether to intelligently extract the main content, default is true",
-      },
-      maxLength: {
-        type: "number",
-        description:
-          "Maximum length of returned content (in characters), default is no limit",
-      },
-      returnHtml: {
-        type: "boolean",
-        description:
-          "Whether to return HTML content instead of Markdown, default is false",
-      },
-      waitForNavigation: {
-        type: "boolean",
-        description:
-          "Whether to wait for additional navigation after initial page load (useful for sites with anti-bot verification), default is false",
-      },
-      navigationTimeout: {
-        type: "number",
-        description:
-          "Maximum time to wait for additional navigation in milliseconds, default is 10000 (10 seconds)",
-      },
-      disableMedia: {
-        type: "boolean",
-        description:
-          "Whether to disable media resources (images, stylesheets, fonts, media), default is true",
-      },
-      debug: {
-        type: "boolean",
-        description:
-          "Whether to enable debug mode (showing browser window), overrides the --debug command line flag if specified",
-      },
-    },
-    required: ["urls"],
-  },
+  inputSchema: fetchUrlsInputSchema,
   annotations: {
     title: "Fetch URLs",
     readOnlyHint: true,
@@ -137,14 +139,14 @@ export async function fetchUrls(args: any) {
             logger.debug(`Page kept open for debugging. URL: ${url}`);
           }
         }
-      }),
+      })
     );
 
     results.sort((a, b) => (a.index || 0) - (b.index || 0));
     const combinedResults = results
       .map(
         (result, i) =>
-          `[webpage ${i + 1} begin]\n${result.content}\n[webpage ${i + 1} end]`,
+          `[webpage ${i + 1} begin]\n${result.content}\n[webpage ${i + 1} end]`
       )
       .join("\n\n");
 

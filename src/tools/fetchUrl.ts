@@ -4,6 +4,7 @@ import { BrowserService } from "../services/browserService.js";
 import { FetchOptions } from "../types/index.js";
 import { logger } from "../utils/logger.js";
 import { validateUrlProtocol } from "../utils/urlValidator.js";
+import z from "zod";
 
 /**
  * Tool definition for fetch_url
@@ -12,60 +13,65 @@ export const fetchUrlTool = {
   name: "fetch_url",
   description: "Retrieve web page content from a specified URL",
   inputSchema: {
-    type: "object",
-    properties: {
-      url: {
-        type: "string",
-        description:
-          "URL to fetch. Make sure to include the schema (http:// or https:// if not defined, preferring https for most cases)",
-      },
-      timeout: {
-        type: "number",
-        description:
-          "Page loading timeout in milliseconds, default is 30000 (30 seconds)",
-      },
-      waitUntil: {
-        type: "string",
-        description:
-          "Specifies when navigation is considered complete, options: 'load', 'domcontentloaded', 'networkidle', 'commit', default is 'load'",
-      },
-      extractContent: {
-        type: "boolean",
-        description:
-          "Whether to intelligently extract the main content, default is true",
-      },
-      maxLength: {
-        type: "number",
-        description:
-          "Maximum length of returned content (in characters), default is no limit",
-      },
-      returnHtml: {
-        type: "boolean",
-        description:
-          "Whether to return HTML content instead of Markdown, default is false",
-      },
-      waitForNavigation: {
-        type: "boolean",
-        description:
-          "Whether to wait for additional navigation after initial page load (useful for sites with anti-bot verification), default is false",
-      },
-      navigationTimeout: {
-        type: "number",
-        description:
-          "Maximum time to wait for additional navigation in milliseconds, default is 10000 (10 seconds)",
-      },
-      disableMedia: {
-        type: "boolean",
-        description:
-          "Whether to disable media resources (images, stylesheets, fonts, media), default is true",
-      },
-      debug: {
-        type: "boolean",
-        description:
-          "Whether to enable debug mode (showing browser window), overrides the --debug command line flag if specified",
-      },
-    },
-    required: ["url"],
+    url: z
+      .string()
+      .describe(
+        "URL to fetch. Make sure to include the schema (http:// or https:// if not defined, preferring https for most cases)"
+      ),
+    timeout: z
+      .number()
+      .describe(
+        "Page loading timeout in milliseconds, default is 30000 (30 seconds)"
+      )
+      .optional(),
+    waitUntil: z
+      .enum(["load", "domcontentloaded", "networkidle", "commit"])
+      .describe(
+        "Specifies when navigation is considered complete, options: 'load', 'domcontentloaded', 'networkidle', 'commit', default is 'load'"
+      )
+      .optional(),
+    extractContent: z
+      .boolean()
+      .describe(
+        "Whether to intelligently extract the main content, default is true"
+      )
+      .optional(),
+    maxLength: z
+      .number()
+      .describe(
+        "Maximum length of returned content (in characters), default is no limit"
+      )
+      .optional(),
+    returnHtml: z
+      .boolean()
+      .describe(
+        "Whether to return HTML content instead of Markdown, default is false"
+      )
+      .optional(),
+    waitForNavigation: z
+      .boolean()
+      .describe(
+        "Whether to wait for additional navigation after initial page load (useful for sites with anti-bot verification), default is false"
+      )
+      .optional(),
+    navigationTimeout: z
+      .number()
+      .describe(
+        "Maximum time to wait for additional navigation in milliseconds, default is 10000 (10 seconds)"
+      )
+      .optional(),
+    disableMedia: z
+      .boolean()
+      .describe(
+        "Whether to disable media resources (images, stylesheets, fonts, media), default is true"
+      )
+      .optional(),
+    debug: z
+      .boolean()
+      .describe(
+        "Whether to enable debug mode (showing browser window), overrides the --debug command line flag if specified"
+      )
+      .optional(),
   },
   annotations: {
     title: "Fetch URL",
@@ -126,6 +132,7 @@ export async function fetchUrl(args: any) {
 
     // Process page content
     const result = await processor.processPageContent(page, url);
+    logger.debug(`Fetched content from URL: ${url}`);
 
     return {
       content: [{ type: "text", text: result.content }],

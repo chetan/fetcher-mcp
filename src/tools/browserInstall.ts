@@ -2,6 +2,7 @@ import { spawn } from "child_process";
 import { createRequire } from "module";
 import { existsSync } from "fs";
 import { logger } from "../utils/logger.js";
+import z from "zod";
 
 // Create require for ES modules
 const require = createRequire(import.meta.url);
@@ -9,25 +10,15 @@ const require = createRequire(import.meta.url);
 /**
  * Tool definition for browser_install
  */
+export const browserInstallInputSchema = z.object({
+  withDeps: z.boolean().describe("Install system dependencies required by Chromium browser. Default is false").default(false),
+  force: z.boolean().describe("Force installation even if Chromium is already installed. Default is false").default(false),
+});
+
 export const browserInstallTool = {
   name: "browser_install",
   description: "Install Playwright Chromium browser binary. Call this if you get an error about the browser not being installed.",
-  inputSchema: {
-    type: "object",
-    properties: {
-      withDeps: {
-        type: "boolean",
-        description: "Install system dependencies required by Chromium browser. Default is false",
-        default: false
-      },
-      force: {
-        type: "boolean",
-        description: "Force installation even if Chromium is already installed. Default is false",
-        default: false
-      }
-    },
-    required: []
-  },
+  inputSchema: browserInstallInputSchema,
   annotations: {
     title: "Install Browser",
     destructiveHint: true,
@@ -123,11 +114,11 @@ function executePlaywrightInstall(args: string[]): Promise<{success: boolean, ou
       if (existsSync(playwrightCliPath)) {
         // Remove 'playwright' from args as we're directly calling the CLI
         const filteredArgs = args.filter(arg => arg !== "playwright");
-        
+
         command = "node";
         commandArgs = [playwrightCliPath, ...filteredArgs];
         strategyUsed = "local CLI";
-        
+
         logger.info(`[BrowserInstall] Using local Playwright CLI: ${playwrightCliPath}`);
         logger.debug(`[BrowserInstall] Command: node ${commandArgs.join(" ")}`);
       } else {
@@ -138,7 +129,7 @@ function executePlaywrightInstall(args: string[]): Promise<{success: boolean, ou
       command = "npx";
       commandArgs = args;
       strategyUsed = "npx fallback";
-      
+
       logger.warn(`[BrowserInstall] Local CLI not found, falling back to npx: ${error.message}`);
       logger.debug(`[BrowserInstall] Command: npx ${commandArgs.join(" ")}`);
     }
